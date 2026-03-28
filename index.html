@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Materias Biotecnología</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #fdfcf6;
+            color: hsl(0, 7%, 23%);
+            margin: 0;
+            padding: 20px;
+            padding-bottom: 100px; /* Espacio para la barra inferior */
+        }
+        h1 {
+            text-align: center;
+            color: #ef0e86;
+            margin-bottom: 30px;
+        }
+        .malla {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding-bottom: 20px;
+        }
+        .year-col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 280px;
+        }
+        .year-title {
+            text-align: center;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 5px;
+            background: #ff5bb2;
+            font-size: 1.5em;
+        }
+        .term {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            border-radius: 8px;
+            min-height: 300px;
+        }
+        .term-title {
+            font-size: 0.85em;
+            color: #fffefe;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        
+        /* Paleta de Colores Pasteles por Año y Cuatrimestre */
+        .y1-t1 { background-color: #ffe9f7; border-left: 4px solid #ffd0ee; } /* Azul 1 */
+        .y1-t2 { background-color: #ffe9f7; border-left: 4px solid #ffd0ee; } /* Azul 2 */
+        
+        .y2-t1 { background-color: #fcd8ea; border-left: 4px solid #fab4d7; } /* Verde 1 */
+        .y2-t2 { background-color: #fcd8ea; border-left: 4px solid #fab4d7; } /* Verde 2 */
+        
+        .y3-t1 { background-color: #ffc5e6; border-left: 4px solid #f996ce; } /* Amarillo 1 */
+        .y3-t2 { background-color: #ffc5e6; border-left: 4px solid #f996ce; } /* Amarillo 2 */
+        
+        .y4-t1 { background-color: #ffaac5; border-left: 4px solid #fc7ea6; } /* Naranja 1 */
+        .y4-t2 { background-color: #ffaac5; border-left: 4px solid #fc7ea6; } /* Naranja 2 */
+        
+        .y5-t1 { background-color: #fd99be; border-left: 4px solid #f75f96; } /* Rosa 1 */
+        .y5-t2 { background-color: #fd99be; border-left: 4px solid #f75f96; } /* Rosa 2 */
+        
+        .subject {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(0,0,0,0.1);
+            padding: 10px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        .subject.locked {
+            opacity: 0.5;
+            background: #f1f5f9;
+            filter: grayscale(80%);
+        }
+        .subject-title {
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-bottom: 8px;
+            line-height: 1.2;
+            min-height: 35px;
+            display: flex;
+            align-items: center;
+        }
+        select {
+            width: 100%;
+            padding: 6px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.85em;
+            outline: none;
+            cursor: pointer;
+        }
+        select:disabled {
+            cursor: not-allowed;
+            background: #e2e8f0;
+        }
+        .elective-select {
+            margin-bottom: 8px;
+            font-weight: bold;
+            background: #fffbeb;
+            border-color: #fcd34d;
+        }
+        .progress-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: #f677bb;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.21);
+            z-index: 1000;
+        }
+        .progress-bar-bg {
+            background: #eea8ce; 
+            height: 12px; 
+            width: 80%; 
+            max-width: 600px;
+            margin: 10px auto 0; 
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            background: linear-gradient(90deg, #97d5ae, #7ea1db); 
+            height: 100%; 
+            width: 0%; 
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>BIOTECNOLOGIA</h1>
+    
+    <div class="malla" id="malla-container"></div>
+
+    <div class="progress-container">
+        <strong>Progreso:</strong> <span id="progress-text">0%</span>
+        <div class="progress-bar-bg">
+            <div id="progress-bar" class="progress-bar-fill"></div>
+        </div>
+    </div>
+
+    <script>
+        // Array auxiliar con todas las materias hasta 4to año (1er cuatrimestre) para el Practicanato
+        const reqPrep = [
+            {id: "IECQ", state: "A"}, {id: "QG_I", state: "A"}, {id: "FIS_I", state: "A"},
+            {id: "MAT_I", state: "A"}, {id: "LAB_I", state: "A"}, {id: "QG_II", state: "A"},
+            {id: "FIS_II", state: "A"}, {id: "MAT_II", state: "A"}, {id: "LAB_II", state: "A"},
+            {id: "QO_I", state: "A"}, {id: "QI", state: "A"}, {id: "QF", state: "A"},
+            {id: "LAB_III", state: "A"}, {id: "QO_II", state: "A"}, {id: "QBG", state: "A"},
+            {id: "QAG", state: "A"}, {id: "LAB_IV", state: "A"}, {id: "BCYM", state: "A"},
+            {id: "GEN", state: "A"}, {id: "MIC", state: "A"}, {id: "MET_AN", state: "A"},
+            {id: "MET_EST", state: "A"}, {id: "BIOTEC", state: "A"}, {id: "FISIO", state: "A"},
+            {id: "BIOINFO", state: "A"}, {id: "HIG", state: "A"}, {id: "BIOMAT", state: "A"},
+            {id: "BIOFIS", state: "A"}, {id: "PROT", state: "A"}, {id: "PROC_I", state: "A"},
+            {id: "GEN_MOL", state: "A"}, {id: "NANO", state: "A"}
+        ];
+
+        const subjectsData = {
+            // AÑO 1 - C1
+            "IECQ": { name: "Intro. a las Cs. Químicas", year: 1, term: 1, reqCursar: [], reqAprobar: [] },
+            "QG_I": { name: "Química General I", year: 1, term: 1, reqCursar: [{id: "IECQ", state: "R"}], reqAprobar: [{id: "IECQ", state: "A"}] },
+            "FIS_I": { name: "Física I", year: 1, term: 1, reqCursar: [{id: "IECQ", state: "R"}], reqAprobar: [{id: "IECQ", state: "A"}] },
+            "MAT_I": { name: "Matemática I", year: 1, term: 1, reqCursar: [{id: "IECQ", state: "R"}], reqAprobar: [{id: "IECQ", state: "A"}] },
+            "LAB_I": { name: "Laboratorio I", year: 1, term: 1, reqCursar: [{id: "IECQ", state: "R"}], reqAprobar: [{id: "IECQ", state: "A"}] },
+            "INGLES": { name: "Inglés (Transversal)", year: 1, term: 1, reqCursar: [], reqAprobar: [] },
+            
+            // AÑO 1 - C2
+            "QG_II": { name: "Química General II", year: 1, term: 2, reqCursar: [{id: "IECQ", state: "A"}, {id: "QG_I", state: "R"}], reqAprobar: [{id: "IECQ", state: "A"}, {id: "QG_I", state: "A"}] },
+            "FIS_II": { name: "Física II", year: 1, term: 2, reqCursar: [{id: "IECQ", state: "A"}, {id: "FIS_I", state: "R"}], reqAprobar: [{id: "IECQ", state: "A"}, {id: "FIS_I", state: "A"}] },
+            "MAT_II": { name: "Matemática II", year: 1, term: 2, reqCursar: [{id: "IECQ", state: "A"}, {id: "MAT_I", state: "R"}], reqAprobar: [{id: "IECQ", state: "A"}, {id: "MAT_I", state: "A"}] },
+            "LAB_II": { name: "Laboratorio II", year: 1, term: 2, reqCursar: [{id: "IECQ", state: "A"}, {id: "LAB_I", state: "R"}], reqAprobar: [{id: "IECQ", state: "A"}, {id: "LAB_I", state: "A"}] },
+            "INFO": { name: "Informática (Transversal)", year: 1, term: 2, reqCursar: [], reqAprobar: [] },
+
+            // AÑO 2 - C1
+            "QO_I": { name: "Química Orgánica I", year: 2, term: 1, reqCursar: [{id: "QG_I", state: "R"}, {id: "QG_II", state: "R"}], reqAprobar: [{id: "QG_I", state: "A"}, {id: "QG_II", state: "A"}] },
+            "QI": { name: "Química Inorgánica", year: 2, term: 1, reqCursar: [{id: "QG_I", state: "R"}, {id: "QG_II", state: "R"}], reqAprobar: [{id: "QG_I", state: "A"}, {id: "QG_II", state: "A"}] },
+            "QF": { name: "Química Física", year: 2, term: 1, reqCursar: [{id: "QG_I", state: "A"}, {id: "QG_II", state: "R"}, {id: "FIS_II", state: "R"}, {id: "MAT_II", state: "R"}], reqAprobar: [{id: "QG_I", state: "A"}, {id: "QG_II", state: "A"}, {id: "FIS_II", state: "A"}, {id: "MAT_II", state: "A"}] },
+            "LAB_III": { name: "Laboratorio III", year: 2, term: 1, reqCursar: [{id: "QG_II", state: "R"}, {id: "FIS_II", state: "R"}, {id: "LAB_I", state: "A"}, {id: "LAB_II", state: "R"}], reqAprobar: [{id: "QG_II", state: "A"}, {id: "FIS_II", state: "A"}, {id: "LAB_I", state: "A"}, {id: "LAB_II", state: "A"}] },
+
+            // AÑO 2 - C2
+            "QO_II": { name: "Química Orgánica II", year: 2, term: 2, reqCursar: [{id: "QO_I", state: "R"}, {id: "QG_II", state: "A"}], reqAprobar: [{id: "QO_I", state: "A"}, {id: "QG_II", state: "A"}] },
+            "QBG": { name: "Química Biológica General", year: 2, term: 2, reqCursar: [{id: "QO_I", state: "R"}, {id: "QG_II", state: "A"}], reqAprobar: [{id: "QO_I", state: "A"}, {id: "QG_II", state: "A"}] },
+            "QAG": { name: "Química Analítica General", year: 2, term: 2, reqCursar: [{id: "QI", state: "R"}, {id: "LAB_III", state: "R"}, {id: "QG_I", state: "A"}, {id: "QF", state: "R"}], reqAprobar: [{id: "QI", state: "A"}, {id: "LAB_III", state: "A"}, {id: "QG_II", state: "A"}, {id: "QF", state: "A"}] },
+            "LAB_IV": { name: "Laboratorio IV", year: 2, term: 2, reqCursar: [{id: "QO_I", state: "R"}, {id: "LAB_II", state: "A"}, {id: "LAB_III", state: "R"}], reqAprobar: [{id: "QO_I", state: "A"}, {id: "LAB_II", state: "A"}, {id: "LAB_III", state: "A"}] },
+
+            // AÑO 3 - C1
+            "BCYM": { name: "Biología Celular y Molecular", year: 3, term: 1, reqCursar: [{id: "QO_II", state: "R"}, {id: "QBG", state: "R"}, {id: "QO_I", state: "A"}], reqAprobar: [{id: "QO_I", state: "A"}, {id: "QBG", state: "A"}, {id: "QO_II", state: "A"}] },
+            "GEN": { name: "Genética", year: 3, term: 1, reqCursar: [], reqAprobar: [{id: "BCYM", state: "A"}] },
+            "MIC": { name: "Microbiología", year: 3, term: 1, reqCursar: [{id: "QBG", state: "R"}], reqAprobar: [{id: "QBG", state: "A"}] },
+            "MET_AN": { name: "Métodos Analíticos", year: 3, term: 1, reqCursar: [{id: "QAG", state: "R"}, {id: "QO_I", state: "R"}], reqAprobar: [{id: "QAG", state: "A"}, {id: "QO_II", state: "A"}] },
+            "MET_EST": { name: "Métodos Estadísticos", year: 3, term: 1, reqCursar: [{id: "MAT_II", state: "R"}, {id: "LAB_II", state: "R"}], reqAprobar: [{id: "MAT_II", state: "A"}, {id: "LAB_II", state: "A"}] },
+
+            // AÑO 3 - C2
+            "BIOTEC": { name: "Biotecnología", year: 3, term: 2, reqCursar: [{id: "BCYM", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}] },
+            "FISIO": { name: "Fisiología Vegetal y Animal", year: 3, term: 2, reqCursar: [{id: "BCYM", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}] },
+            "BIOINFO": { name: "Bioinformática y Biol. Comp.", year: 3, term: 2, reqCursar: [{id: "BCYM", state: "R"}, {id: "GEN", state: "R"}, {id: "MAT_II", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}, {id: "GEN", state: "A"}, {id: "MAT_II", state: "A"}] },
+            "HIG": { name: "Higiene y Seguridad Laboral", year: 3, term: 2, reqCursar: [{id: "BCYM", state: "R"}, {id: "QO_II", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}, {id: "QO_II", state: "A"}] },
+            "BIOMAT": { name: "Biomateriales", year: 3, term: 2, reqCursar: [{id: "QF", state: "A"}, {id: "QO_II", state: "A"}, {id: "QBG", state: "A"}, {id: "BIOTEC", state: "R"}, {id: "MIC", state: "A"}, {id: "BCYM", state: "A"}], reqAprobar: [{id: "QF", state: "A"}, {id: "QO_II", state: "A"}, {id: "QBG", state: "A"}, {id: "BIOTEC", state: "A"}, {id: "MIC", state: "A"}, {id: "BCYM", state: "A"}] },
+
+            // AÑO 4 - C1
+            "BIOFIS": { name: "Biofísica Química", year: 4, term: 1, reqCursar: [{id: "QF", state: "A"}, {id: "QO_II", state: "A"}, {id: "QBG", state: "A"}], reqAprobar: [{id: "QF", state: "A"}, {id: "QO_II", state: "A"}, {id: "QBG", state: "A"}] },
+            "PROT": { name: "Proteínas Recombinantes", year: 4, term: 1, reqCursar: [{id: "BIOTEC", state: "R"}, {id: "MIC", state: "A"}], reqAprobar: [{id: "BIOTEC", state: "A"}, {id: "MIC", state: "A"}] },
+            "PROC_I": { name: "Procesos Biotecnológicos I", year: 4, term: 1, reqCursar: [{id: "BCYM", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}] },
+            "GEN_MOL": { name: "Genética Molecular Avanzada", year: 4, term: 1, reqCursar: [{id: "BCYM", state: "A"}, {id: "GEN", state: "A"}, {id: "MIC", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}, {id: "GEN", state: "A"}, {id: "MIC", state: "A"}] },
+            "NANO": { name: "Nanobiotecnología", year: 4, term: 1, reqCursar: [{id: "BIOTEC", state: "R"}, {id: "BIOINFO", state: "R"}, {id: "MET_AN", state: "R"}], reqAprobar: [{id: "BIOTEC", state: "A"}, {id: "BIOINFO", state: "A"}, {id: "MET_AN", state: "A"}] },
+
+            // AÑO 4 - C2
+            "PROC_II": { name: "Procesos Biotecnológicos II", year: 4, term: 2, reqCursar: [{id: "PROC_I", state: "R"}, {id: "NANO", state: "R"}], reqAprobar: [{id: "PROC_I", state: "A"}, {id: "NANO", state: "A"}] },
+            "INMUNO": { name: "Inmunología Aplicada", year: 4, term: 2, reqCursar: [{id: "FISIO", state: "R"}, {id: "MIC", state: "A"}, {id: "BIOTEC", state: "A"}], reqAprobar: [{id: "FISIO", state: "A"}, {id: "MIC", state: "A"}, {id: "BIOTEC", state: "A"}] },
+            "BIOTEC_AMB": { name: "Biotecnología Ambiental", year: 4, term: 2, reqCursar: [{id: "PROC_I", state: "R"}, {id: "MET_AN", state: "R"}, {id: "BIOTEC", state: "A"}], reqAprobar: [{id: "PROC_I", state: "A"}, {id: "MET_AN", state: "A"}, {id: "BIOTEC", state: "A"}] },
+            "BIOTEC_VEG": { name: "Biotecnología Vegetal", year: 4, term: 2, reqCursar: [{id: "FISIO", state: "R"}, {id: "BCYM", state: "A"}], reqAprobar: [{id: "FISIO", state: "A"}, {id: "BCYM", state: "A"}] },
+            "ETICA": { name: "Ética y Legislación", year: 4, term: 2, reqCursar: [{id: "BIOTEC", state: "A"}], reqAprobar: [{id: "BIOTEC", state: "A"}] },
+
+            // AÑO 5 - C1
+            "PROY": { name: "Proy. en Plantas Biotecnológicas", year: 5, term: 1, reqCursar: [{id: "PROC_I", state: "A"}, {id: "PROC_II", state: "R"}], reqAprobar: [{id: "PROC_I", state: "A"}, {id: "PROC_II", state: "A"}] },
+            "ECON": { name: "Economía y Gestión", year: 5, term: 1, reqCursar: [{id: "HIG", state: "A"}, {id: "ETICA", state: "R"}], reqAprobar: [{id: "HIG", state: "A"}, {id: "ETICA", state: "A"}] },
+            "FARM": { name: "Fármacos Biotecnológicos", year: 5, term: 1, reqCursar: [{id: "FISIO", state: "A"}, {id: "NANO", state: "A"}], reqAprobar: [{id: "FISIO", state: "A"}, {id: "NANO", state: "A"}] },
+            "ELEC_1": { name: "Electiva 1", year: 5, term: 1, isElective: true, reqCursar: [], reqAprobar: [] },
+            "PRAC_PREP": { name: "Practicanato Preparatorio", year: 5, term: 1, reqCursar: reqPrep, reqAprobar: reqPrep },
+
+            // AÑO 5 - C2
+            "ELEC_2": { name: "Electiva 2", year: 5, term: 2, isElective: true, reqCursar: [], reqAprobar: [] },
+            "PRAC_PROF": { name: "Practicanato Profesional", year: 5, term: 2, reqCursar: [...reqPrep, {id: "PRAC_PREP", state: "R"}], reqAprobar: "ALL_A" }
+        };
+
+        const electivesOptions = {
+            "NONE": { name: "Elegir Electiva...", reqCursar: [], reqAprobar: [] },
+            "BROM": { name: "Elem. de Bromatología...", reqCursar: [{id: "BCYM", state: "A"}, {id: "MIC", state: "A"}, {id: "QAG", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}, {id: "MIC", state: "A"}, {id: "QAG", state: "A"}] },
+            "BIOF_MACRO": { name: "Biofísica de Macromoléculas", reqCursar: [{id: "BCYM", state: "A"}, {id: "BIOFIS", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}, {id: "BIOFIS", state: "A"}] },
+            "BIOQ_MACRO": { name: "Bioquímica de Macromoléculas", reqCursar: [{id: "BCYM", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}] },
+            "FARM_ELEC": { name: "Farmacología", reqCursar: [{id: "BCYM", state: "A"}, {id: "FISIO", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}, {id: "FISIO", state: "A"}] },
+            "QUIM_PAT": { name: "Química Biológica Patológica", reqCursar: [{id: "BCYM", state: "A"}], reqAprobar: [{id: "BCYM", state: "A"}] },
+            "QUIM_BIOIN": { name: "Química Bioinorgánica", reqCursar: [{id: "QI", state: "A"}, {id: "QBG", state: "A"}], reqAprobar: [{id: "QI", state: "A"}, {id: "QBG", state: "A"}] }
+        };
+
+        let userState = {};
+
+        function init() {
+            const container = document.getElementById('malla-container');
+            const years = [1, 2, 3, 4, 5];
+
+            years.forEach(year => {
+                const yearCol = document.createElement('div');
+                yearCol.className = `year-col`;
+                yearCol.innerHTML = `<div class="year-title">Año ${year}</div>`;
+                
+                [1, 2].forEach(term => {
+                    const termDiv = document.createElement('div');
+                    termDiv.className = `term y${year}-t${term}`;
+                    termDiv.innerHTML = `<div class="term-title">Cuatrimestre ${term}</div>`;
+                    
+                    Object.keys(subjectsData).forEach(id => {
+                        if(subjectsData[id].year === year && subjectsData[id].term === term) {
+                            termDiv.appendChild(createSubjectCard(id, subjectsData[id]));
+                            userState[id] = "NONE";
+                        }
+                    });
+                    yearCol.appendChild(termDiv);
+                });
+                container.appendChild(yearCol);
+            });
+            updateMalla();
+        }
+
+        function createSubjectCard(id, data) {
+            const card = document.createElement('div');
+            card.className = 'subject locked';
+            card.id = `card-${id}`;
+
+            let titleHTML = `<div class="subject-title">${data.name}</div>`;
+            
+            if(data.isElective) {
+                let optionsHTML = Object.keys(electivesOptions).map(optId => 
+                    `<option value="${optId}">${electivesOptions[optId].name}</option>`
+                ).join('');
+                titleHTML = `<select class="elective-select" id="elec-${id}" onchange="changeElective('${id}')">${optionsHTML}</select>`;
+            }
+
+            card.innerHTML = `
+                ${titleHTML}
+                <select id="sel-${id}" onchange="updateState('${id}')" disabled>
+                    <option value="NONE">No Cursada</option>
+                    <option value="R">Regularizada</option>
+                    <option value="A">Aprobada</option>
+                </select>
+            `;
+            return card;
+        }
+
+        function changeElective(id) {
+            const selectedType = document.getElementById(`elec-${id}`).value;
+            const electiveData = electivesOptions[selectedType];
+            
+            subjectsData[id].reqCursar = electiveData.reqCursar;
+            subjectsData[id].reqAprobar = electiveData.reqAprobar;
+            
+            // Si elige "NONE", resetear estado
+            if(selectedType === "NONE") {
+                document.getElementById(`sel-${id}`).value = "NONE";
+                userState[id] = "NONE";
+            }
+            
+            updateMalla(); 
+        }
+
+        function updateState(id) {
+            userState[id] = document.getElementById(`sel-${id}`).value;
+            updateMalla();
+        }
+
+        function checkRequirements(reqs, subjectId) {
+            if (reqs === "ALL_A") {
+                // Caso especial para el Practicanato Profesional
+                return Object.keys(subjectsData).every(id => {
+                    if (id === subjectId) return true; // Ignorar a sí misma
+                    if (subjectsData[id].isElective && document.getElementById(`elec-${id}`).value === "NONE") return false;
+                    return userState[id] === "A";
+                });
+            }
+
+            if (!reqs || reqs.length === 0) return true;
+            return reqs.every(req => {
+                const currentState = userState[req.id];
+                if (req.state === "R") return currentState === "R" || currentState === "A";
+                if (req.state === "A") return currentState === "A";
+                return false;
+            });
+        }
+
+        function updateMalla() {
+            let totalSubjects = Object.keys(subjectsData).length;
+            let approvedCount = 0;
+
+            Object.keys(subjectsData).forEach(id => {
+                const data = subjectsData[id];
+                const card = document.getElementById(`card-${id}`);
+                const select = document.getElementById(`sel-${id}`);
+                
+                // Evaluar si es una electiva sin seleccionar
+                let isUnselectedElective = data.isElective && document.getElementById(`elec-${id}`).value === "NONE";
+
+                const canCursar = isUnselectedElective ? false : checkRequirements(data.reqCursar, id);
+                const canAprobar = isUnselectedElective ? false : checkRequirements(data.reqAprobar, id);
+
+                select.options[1].disabled = !canCursar; 
+                select.options[2].disabled = !canAprobar; 
+
+                // Forzar corrección si cambiaste un requisito atrás
+                if (userState[id] === "A" && !canAprobar) { 
+                    userState[id] = canCursar ? "R" : "NONE"; 
+                    select.value = userState[id]; 
+                }
+                if (userState[id] === "R" && !canCursar) { 
+                    userState[id] = "NONE"; 
+                    select.value = userState[id]; 
+                }
+
+                if (canCursar || canAprobar) {
+                    card.classList.remove('locked');
+                    select.disabled = false;
+                } else {
+                    card.classList.add('locked');
+                    select.disabled = true;
+                }
+
+                if (userState[id] === "A") approvedCount++;
+            });
+
+            const percentage = Math.round((approvedCount / totalSubjects) * 100);
+            document.getElementById('progress-text').innerText = `${percentage}% (${approvedCount} de ${totalSubjects} asignaturas)`;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
